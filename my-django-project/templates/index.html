@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sentiment Analysis - Django + Vue.js</title>
+    <!-- Bootstrap CSS -->
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+    <!-- Bootstrap Icons -->
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.2/font/bootstrap-icons.css"
+    />
+    <!-- Vue.js -->
+    <script src="https://cdn.jsdelivr.net/npm/vue@3/dist/vue.global.js"></script>
+    <style>
+      body {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        padding: 40px 0;
+      }
+      .main-card {
+        border-radius: 20px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      }
+      .gradient-text {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+      }
+      .btn-gradient {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border: none;
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+      }
+      .btn-gradient:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+      }
+      .progress-bar-gradient {
+        background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <div class="container">
+        <div class="row justify-content-center">
+          <div class="col-lg-8">
+            <div class="card main-card">
+              <div class="card-body p-4 p-md-5">
+                <!-- Header -->
+                <div class="text-center mb-4">
+                  <h1 class="display-4 gradient-text fw-bold">
+                    <i class="bi bi-chat-dots"></i> Sentiment Analysis
+                  </h1>
+                  <p class="text-muted">
+                    Analyze the sentiment of your text using BERTweet
+                  </p>
+                </div>
+
+                <!-- Info Alert -->
+                <div class="alert alert-info border-0 mb-4" role="alert">
+                  <i class="bi bi-robot"></i>
+                  Using
+                  <strong
+                    >finiteautomata/bertweet-base-sentiment-analysis</strong
+                  >
+                  from Hugging Face
+                </div>
+
+                <!-- Input Section -->
+                <div class="mb-4">
+                  <label for="textInput" class="form-label fw-semibold fs-5">
+                    <i class="bi bi-pencil-square"></i> Enter your text:
+                  </label>
+                  <textarea
+                    id="textInput"
+                    class="form-control form-control-lg"
+                    rows="6"
+                    v-model="inputText"
+                    placeholder="Type or paste your text here for sentiment analysis..."
+                    @input="updateCharCount"
+                  ></textarea>
+                  <div class="text-end text-muted small mt-2">
+                    <span v-text="charCount"></span> characters
+                  </div>
+                </div>
+
+                <!-- Analyze Button -->
+                <button
+                  class="btn btn-gradient btn-lg w-100 text-white fw-semibold mb-4"
+                  @click="analyzeSentiment"
+                  v-bind:disabled="!inputText.trim() || analyzing"
+                >
+                  <span v-if="analyzing">
+                    <span
+                      class="spinner-border spinner-border-sm me-2"
+                      role="status"
+                    ></span>
+                    Analyzing...
+                  </span>
+                  <span v-else>
+                    <i class="bi bi-stars"></i> Analyze Sentiment
+                  </span>
+                </button>
+
+                <!-- Result Section -->
+                <div v-if="result" class="card border-0 bg-light">
+                  <div class="card-body">
+                    <h3 class="card-title mb-3">
+                      <i class="bi bi-clipboard-data"></i> Analysis Result
+                    </h3>
+
+                    <!-- Sentiment Badge -->
+                    <div class="mb-4">
+                      <span
+                        class="badge fs-5 px-4 py-2"
+                        v-bind:class="sentimentBadgeClass"
+                        v-text="result.label"
+                      ></span>
+                    </div>
+
+                    <!-- Confidence Score -->
+                    <div>
+                      <div class="d-flex justify-content-between mb-2">
+                        <span class="fw-semibold">Confidence Score</span>
+                        <span
+                          class="fw-semibold"
+                          v-text="confidencePercent"
+                        ></span>
+                      </div>
+                      <div class="progress" style="height: 30px">
+                        <div
+                          class="progress-bar progress-bar-gradient progress-bar-striped progress-bar-animated"
+                          role="progressbar"
+                          v-bind:style="confidenceStyle"
+                          v-bind:aria-valuenow="result.score * 100"
+                          aria-valuemin="0"
+                          aria-valuemax="100"
+                        ></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Error Alert -->
+                <div
+                  v-if="error"
+                  class="alert alert-danger border-0 mt-3"
+                  role="alert"
+                >
+                  <i class="bi bi-exclamation-triangle"></i>
+                  <strong>Error:</strong> <span v-text="error"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- Vue.js App -->
+    <script>
+      const { createApp } = Vue;
+
+      createApp({
+        data() {
+          return {
+            inputText: "",
+            charCount: 0,
+            analyzing: false,
+            result: null,
+            error: null,
+          };
+        },
+        methods: {
+          updateCharCount() {
+            this.charCount = this.inputText.length;
+          },
+
+          async analyzeSentiment() {
+            if (!this.inputText.trim()) return;
+
+            this.analyzing = true;
+            this.error = null;
+            this.result = null;
+
+            try {
+              const response = await fetch("/api/sentiment/", {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                },
+                body: JSON.stringify({ text: this.inputText }),
+              });
+
+              if (!response.ok) {
+                throw new Error("Failed to analyze sentiment");
+              }
+
+              const data = await response.json();
+              this.result = data;
+            } catch (err) {
+              this.error = err.message;
+              console.error("Error analyzing sentiment:", err);
+            } finally {
+              this.analyzing = false;
+            }
+          },
+        },
+        computed: {
+          confidencePercent() {
+            if (!this.result) return "";
+            return (this.result.score * 100).toFixed(2) + "%";
+          },
+          confidenceStyle() {
+            if (!this.result) return {};
+            return { width: this.result.score * 100 + "%" };
+          },
+          sentimentBadgeClass() {
+            if (!this.result) return "";
+            const sentiment = this.result.sentiment;
+            if (sentiment === "positive") return "bg-success";
+            if (sentiment === "negative") return "bg-danger";
+            return "bg-secondary";
+          },
+        },
+        mounted() {
+          // Component mounted
+        },
+      }).mount("#app");
+    </script>
+  </body>
+</html>
