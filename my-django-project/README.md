@@ -38,7 +38,7 @@ my-django-project
 2. **Create a virtual environment**:
    ```
    python -m venv venv
-   source venv/bin/activate  # On Windows use `venv\Scripts\activate`
+    .\.venv312\Scripts\activate
    ```
 
 3. **Install dependencies**:

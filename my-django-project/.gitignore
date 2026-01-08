@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+*.egg-info/
+dist/
+build/
+
+# Django
+*.log
+*.pot
+db.sqlite3
+/media/
+/staticfiles/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Large Model Files (train locally instead)
+fine_tuned_model/model.safetensors
+fine_tuned_model/*.bin
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Environment
+.env
+.env.local
